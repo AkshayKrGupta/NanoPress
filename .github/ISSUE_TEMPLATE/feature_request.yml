@@ -1,0 +1,35 @@
+name: 💡 Feature Request
+description: Suggest an idea or improvement for NanoPress
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make NanoPress even better? Let us know!
+  - type: textarea
+    id: feature-description
+    attributes:
+      label: Feature Description
+      description: A clear and concise description of what feature you would like to see.
+      placeholder: I would love to see support for...
+    validations:
+      required: true
+  - type: textarea
+    id: problem-solved
+    attributes:
+      label: Problem Solved / Use Case
+      description: Is your feature request related to a problem or specific workflow?
+      placeholder: When compressing large batches of...
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any alternative solutions or features you've considered.
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional Context
+      description: Add any mockups, screenshots, or examples.
