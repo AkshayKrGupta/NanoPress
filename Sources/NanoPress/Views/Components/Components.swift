@@ -101,6 +101,36 @@ struct PresetButton: View {
 class QuickLookComparisonManager {
     static let shared = QuickLookComparisonManager()
     
+    func showPreview(url: URL) {
+        let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 580),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        panel.title = "\(url.lastPathComponent) — Quick Look"
+        panel.isReleasedWhenClosed = false
+        panel.center()
+        
+        let container = NSStackView()
+        container.orientation = .vertical
+        container.spacing = 8
+        container.edgeInsets = NSEdgeInsets(top: 12, left: 16, bottom: 16, right: 16)
+        
+        let headerLabel = NSTextField(labelWithString: "\(url.lastPathComponent) (\(formatFileSize(url)))")
+        headerLabel.alignment = .center
+        headerLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        container.addArrangedSubview(headerLabel)
+        
+        if let previewView = QLPreviewView(frame: .zero, style: .normal) {
+            previewView.previewItem = url as QLPreviewItem
+            container.addArrangedSubview(previewView)
+        }
+        
+        panel.contentView = container
+        panel.makeKeyAndOrderFront(nil)
+    }
+
     func showComparison(original: URL, compressed: URL) {
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 840, height: 620),

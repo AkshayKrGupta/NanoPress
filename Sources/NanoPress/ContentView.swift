@@ -24,11 +24,20 @@ struct ContentView: View {
         }
         .frame(minWidth: 720, minHeight: 480)
         .preferredColorScheme(viewModel.selectedTheme == .system ? nil : (viewModel.selectedTheme == .dark ? .dark : .light))
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("NewBatch"))) { _ in
+            viewModel.newBatch()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("BrowseFiles"))) { _ in
             viewModel.selectFiles()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("StartCompression"))) { _ in
             viewModel.startCompression()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("QuickLookPreview"))) { _ in
+            viewModel.previewSelectedFile()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SelectAllFiles"))) { _ in
+            viewModel.selectAllFiles()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("RemoveSelected"))) { _ in
             viewModel.removeSelectedFiles()

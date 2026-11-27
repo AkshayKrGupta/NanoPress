@@ -82,10 +82,13 @@ In the sidebar settings:
 
 | Shortcut | Action |
 | :--- | :--- |
+| `⌘ + N` | New Batch / Clear Session |
 | `⌘ + O` | Browse Files |
-| `⌘ + R` | Start Compression |
+| `⌘ + R` or `Return` | Start Compression |
 | `Space` | Quick Look Preview |
-| `⌘ + Delete` | Remove Selected Item |
+| `⌘ + A` | Select All Files |
+| `Delete` / `⌫` | Remove Selected Item |
+| `⌘ + Z` | Undo Removal |
 | `⌘ + ?` | Open In-App User Guide |
 | `⌘ + W` | Close Window |
 | `⌘ + Q` | Quit Application |

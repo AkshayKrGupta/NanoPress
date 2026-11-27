@@ -21,6 +21,11 @@ struct NanoPressApp: App {
             SidebarCommands()
             
             CommandGroup(after: .newItem) {
+                Button("New Batch") {
+                    NotificationCenter.default.post(name: NSNotification.Name("NewBatch"), object: nil)
+                }
+                .keyboardShortcut("n", modifiers: .command)
+
                 Button("Browse Files...") {
                     NotificationCenter.default.post(name: NSNotification.Name("BrowseFiles"), object: nil)
                 }
@@ -33,10 +38,20 @@ struct NanoPressApp: App {
                 
                 Divider()
                 
+                Button("Quick Look Preview") {
+                    NotificationCenter.default.post(name: NSNotification.Name("QuickLookPreview"), object: nil)
+                }
+                .keyboardShortcut(.space, modifiers: [])
+
+                Button("Select All") {
+                    NotificationCenter.default.post(name: NSNotification.Name("SelectAllFiles"), object: nil)
+                }
+                .keyboardShortcut("a", modifiers: .command)
+                
                 Button("Remove Selected") {
                     NotificationCenter.default.post(name: NSNotification.Name("RemoveSelected"), object: nil)
                 }
-                .keyboardShortcut(.delete, modifiers: .command)
+                .keyboardShortcut(.delete, modifiers: [])
             }
             
             CommandGroup(replacing: .help) {

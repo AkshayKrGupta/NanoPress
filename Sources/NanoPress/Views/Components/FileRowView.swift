@@ -37,17 +37,32 @@ struct FileRowView: View {
                 ProgressView()
                     .controlSize(.small)
             } else {
-                Button(action: onRemove) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 16))
-                        .foregroundStyle(Color.secondary.opacity(0.6))
+                HStack(spacing: 6) {
+                    Button(action: {
+                        QuickLookComparisonManager.shared.showPreview(url: url)
+                    }) {
+                        Image(systemName: "eye.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Color.secondary.opacity(0.8))
+                    }
+                    .frostButton()
+                    .help("Preview file (Spacebar)")
+
+                    Button(action: onRemove) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Color.secondary.opacity(0.6))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Remove from queue (Delete)")
                 }
-                .buttonStyle(.plain)
-                .help("Remove from queue")
             }
         }
         .frostCard(isSelected: isSelected, cornerRadius: FrostTheme.CornerRadius.medium, padding: 10)
         .contentShape(Rectangle())
+        .onTapGesture(count: 2) {
+            QuickLookComparisonManager.shared.showPreview(url: url)
+        }
         .onTapGesture {
             onSelect()
         }

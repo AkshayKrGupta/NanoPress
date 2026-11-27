@@ -145,11 +145,46 @@ class ContentViewModel: ObservableObject {
         }
     }
     
-    // MARK: - Keyboard Actions
+    // MARK: - Keyboard & Selection Actions
     
+    func selectAllFiles() {
+        withAnimation {
+            selectedFiles = Set(pendingFiles)
+            if lastSelectedFile == nil {
+                lastSelectedFile = pendingFiles.first
+            }
+        }
+    }
+    
+    func newBatch() {
+        withAnimation {
+            pendingFiles.removeAll()
+            selectedFiles.removeAll()
+            compressor.completedResults.removeAll()
+            lastSelectedFile = nil
+            showSuccess(message: "Started new compression session")
+        }
+    }
+    
+    func previewSelectedFile() {
+        if let target = lastSelectedFile ?? selectedFiles.first ?? pendingFiles.first {
+            if let completed = compressor.completedResults.first(where: { $0.originalURL == target || $0.destinationURL == target }) {
+                QuickLookComparisonManager.shared.showComparison(original: completed.originalURL, compressed: completed.destinationURL)
+            } else {
+                QuickLookComparisonManager.shared.showPreview(url: target)
+            }
+        } else if let firstCompleted = compressor.completedResults.first {
+            QuickLookComparisonManager.shared.showComparison(original: firstCompleted.originalURL, compressed: firstCompleted.destinationURL)
+        }
+    }
+
     func handleKeyCommand(_ key: String, modifiers: NSEvent.ModifierFlags) {
         if modifiers.contains(.command) {
             switch key.lowercased() {
+            case "n":
+                newBatch()
+            case "a":
+                selectAllFiles()
             case "o":
                 selectFiles()
             case "r":
@@ -163,10 +198,14 @@ class ContentViewModel: ObservableObject {
             default:
                 break
             }
-        } else if key == String(UnicodeScalar(NSDeleteCharacter)!) || key == String(UnicodeScalar(NSBackspaceCharacter)!) {
-            if modifiers.contains(.command) {
-                removeSelectedFiles()
+        } else if key == " " {
+            previewSelectedFile()
+        } else if key == "\r" {
+            if !compressor.isProcessing && !pendingFiles.isEmpty {
+                startCompression()
             }
+        } else if key == String(UnicodeScalar(NSDeleteCharacter)!) || key == String(UnicodeScalar(NSBackspaceCharacter)!) {
+            removeSelectedFiles()
         } else if key == String(UnicodeScalar(27)!) { // Escape
             clearCompleted()
         }
