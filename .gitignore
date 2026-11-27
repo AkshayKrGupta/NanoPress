@@ -1,38 +1,4 @@
-# Swift Package Manager
-.build/
-.swiftpm/
-Packages/
-Package.pins
-Package.resolved
-
-# Xcode
-*.xcodeproj
-*.xcworkspace
-xcuserdata/
-xcuserdata/
-derivedData/
-DerivedData/
-*.moved-aside
-*.xccheckout
-*.pbuser
-!default.pbuser
-*.mode1v3
-!default.mode1v3
-*.mode2v3
-!default.mode2v3
-*.perspectivev3
-!default.perspectivev3
-*.pbxuser
-!default.pbxuser
-
-# Build Products
-build/
-*.app
-*.ipa
-*.dSYM
-*.dSYM.zip
-
-# macOS
+# Xcode & macOS
 .DS_Store
 .AppleDouble
 .LSOverride
@@ -45,25 +11,46 @@ build/
 .VolumeIcon.icns
 .com.apple.timemachine.donotpresent
 
-# Network/AFP
-.AppleDB
-.AppleDesktop
-Network Trash Folder
-Temporary Items
-.apdisk
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+Package.pins
+Package.resolved
 
-# NanoPress Specific
+# Xcode Project & Workspaces
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+*.moved-aside
+*.xccheckout
+*.pbuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.pbxuser
+
+# Build Products & Bundles
+build/
+*.app
+*.ipa
+*.dmg
+*.dSYM
+*.dSYM.zip
+*_dmg_staging/
+*_writable.dmg
+
+# Temporary files
 *.tmp
 *~
 
-# Dependencies
+# CocoaPods & Carthage
 Pods/
 Carthage/Build/
 
-# Other
+# Fastlane
 fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
-
-*.sh
