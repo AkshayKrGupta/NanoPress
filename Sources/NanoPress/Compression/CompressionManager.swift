@@ -19,22 +19,35 @@ class CompressionManager: ObservableObject {
     @Published var completedCount = 0
     @Published var currentProcessingURL: URL? = nil
     
-    enum OutputStrategy {
-        case specific(URL)
-        case sameAsOriginal
-    }
-    
     // Configuration
     @Published var compressionQuality: Double = 0.8
     @Published var pdfCompressionMode: PDFCompressionMode = .standard
+    @Published var outputMode: OutputLocationMode = .sameFolderWithSuffix
+    @Published var customOutputFolderURL: URL? = nil
+    @Published var safeBackupToTrash: Bool = true
     
     // Cancellation support
     private var compressionTask: Task<Void, Never>?
     private var isCancelled = false
     
+    func determineDestinationURL(for sourceURL: URL) -> URL {
+        let filename = sourceURL.deletingPathExtension().lastPathComponent
+        let ext = sourceURL.pathExtension
+        switch outputMode {
+        case .sameFolderWithSuffix:
+            let parent = sourceURL.deletingLastPathComponent()
+            return parent.appendingPathComponent("\(filename)_compressed.\(ext)")
+        case .overwriteOriginal:
+            return sourceURL
+        case .customFolder:
+            let targetDir = customOutputFolderURL ?? sourceURL.deletingLastPathComponent()
+            return targetDir.appendingPathComponent(sourceURL.lastPathComponent)
+        }
+    }
+    
     // Main Workflow
     
-    func compressFiles(_ urls: [URL], strategy: OutputStrategy) {
+    func compressFiles(_ urls: [URL]) {
         // Reset State
         self.isProcessing = true
         self.progress = 0.0
@@ -67,7 +80,7 @@ class CompressionManager: ObservableObject {
                     }
                     
                     group.addTask {
-                        await self.compressFile(url, strategy: strategy, index: index)
+                        await self.compressFile(url, index: index)
                     }
                 }
                 
@@ -112,19 +125,14 @@ class CompressionManager: ObservableObject {
     
     // File Processing
     
-    private func compressFile(_ url: URL, strategy: OutputStrategy, index: Int) async -> (Int, CompressionResult) {
+    private func compressFile(_ url: URL, index: Int) async -> (Int, CompressionResult) {
         // Update current processing
         await MainActor.run {
             self.currentProcessingURL = url
             self.statusMessage = "Processing \(url.lastPathComponent)..."
         }
         
-        // Determine Output Directory
-        let outputDir: URL
-        switch strategy {
-        case .specific(let dir): outputDir = dir
-        case .sameAsOriginal: outputDir = url.deletingLastPathComponent()
-        }
+        let destURL = await MainActor.run { self.determineDestinationURL(for: url) }
         
         // Capture original size
         let originalSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { Int64($0) } ?? 0
@@ -134,14 +142,14 @@ class CompressionManager: ObservableObject {
         let result: Result<URL, Error>
         
         if ["jpg", "jpeg", "png", "heic", "tif", "tiff"].contains(fileExtension) {
-            let res = await compressImageType(at: url, to: outputDir)
+            let res = await compressImageType(at: url, to: destURL)
             switch res {
             case .success(let u): result = .success(u)
             case .failure(let e): result = .failure(e)
             }
         } else if fileExtension == "pdf" {
             let mode = await MainActor.run { self.pdfCompressionMode }
-            let res = await compressPDFType(at: url, to: outputDir, mode: mode)
+            let res = await compressPDFType(at: url, to: destURL, mode: mode)
             switch res {
             case .success(let u): result = .success(u)
             case .failure(let e): result = .failure(e)

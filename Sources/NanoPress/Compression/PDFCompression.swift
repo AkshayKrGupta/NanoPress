@@ -13,33 +13,23 @@ import Quartz
 /// Extension for handling PDF compression with standard and aggressive modes
 extension CompressionManager {
     
-    func compressPDFType(at url: URL, to outputDir: URL, mode: PDFCompressionMode) async -> Result<URL, AppError> {
+    func compressPDFType(at url: URL, to destURL: URL, mode: PDFCompressionMode) async -> Result<URL, AppError> {
         switch mode {
         case .standard:
-            return await compressPDFStandard(at: url, to: outputDir)
+            return await compressPDFStandard(at: url, to: destURL)
         case .aggressive:
-            return await compressPDFAggressive(at: url, to: outputDir)
+            return await compressPDFAggressive(at: url, to: destURL)
         }
     }
     
     // Standard PDF Compression
     
     /// Standard compression using Quartz filter only - balanced quality and size
-    private func compressPDFStandard(at url: URL, to outputDir: URL) async -> Result<URL, AppError> {
-        return await Task.detached(priority: .userInitiated) { () -> Result<URL, AppError> in
-            let filename = url.deletingPathExtension().lastPathComponent
-            let destURL: URL
-            
-            if outputDir == url.deletingLastPathComponent() {
-                destURL = outputDir.appendingPathComponent(filename + "_compressed.pdf")
-            } else {
-                destURL = outputDir.appendingPathComponent(url.lastPathComponent)
-            }
-            
-            // Safety Net: If destination already exists, safely move it to System Trash
-            if FileManager.default.fileExists(atPath: destURL.path) {
-                try? FileManager.default.trashItem(at: destURL, resultingItemURL: nil)
-            }
+    private func compressPDFStandard(at url: URL, to destURL: URL) async -> Result<URL, AppError> {
+        let safeBackup = await MainActor.run { self.safeBackupToTrash }
+        return await Task.detached(priority: .userInitiated) { [safeBackup] () -> Result<URL, AppError> in
+            let tempDir = FileManager.default.temporaryDirectory
+            let tempDestURL = tempDir.appendingPathComponent(UUID().uuidString + ".pdf")
             
             guard let pdfDoc = PDFDocument(url: url) else {
                 return .failure(.invalidInput(url.lastPathComponent))
@@ -57,43 +47,45 @@ extension CompressionManager {
                 options[PDFDocumentWriteOption(rawValue: "QuartzFilter")] = filter
             }
             
-            // Apply Filter and Save
-            guard pdfDoc.write(to: destURL, withOptions: options) else {
+            // Apply Filter and Save to temp file
+            guard pdfDoc.write(to: tempDestURL, withOptions: options) else {
                 return .failure(.saveFailed)
             }
             
             // Check if compressed file is actually smaller
-            let compressedSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
+            let compressedSize = (try? FileManager.default.attributesOfItem(atPath: tempDestURL.path)[.size] as? Int64) ?? 0
             
             if compressedSize >= originalSize {
                 // Compressed version is larger or same size - copy original instead
-                try? FileManager.default.removeItem(at: destURL)
-                try? FileManager.default.copyItem(at: url, to: destURL)
+                try? FileManager.default.removeItem(at: tempDestURL)
+                try? FileManager.default.copyItem(at: url, to: tempDestURL)
             }
             
-            return .success(destURL)
+            // Safety Net: If destination already exists, safely move it to System Trash
+            if FileManager.default.fileExists(atPath: destURL.path) {
+                if safeBackup {
+                    try? FileManager.default.trashItem(at: destURL, resultingItemURL: nil)
+                } else {
+                    try? FileManager.default.removeItem(at: destURL)
+                }
+            }
+            
+            do {
+                try FileManager.default.moveItem(at: tempDestURL, to: destURL)
+                return .success(destURL)
+            } catch {
+                try? FileManager.default.removeItem(at: tempDestURL)
+                return .failure(.saveFailed)
+            }
         }.value
     }
     
     // Aggressive PDF Compression
     
     /// Aggressive compression with multi-pass optimization - maximum size reduction
-    private func compressPDFAggressive(at url: URL, to outputDir: URL) async -> Result<URL, AppError> {
-        return await Task.detached(priority: .userInitiated) { () -> Result<URL, AppError> in
-            let filename = url.deletingPathExtension().lastPathComponent
-            let destURL: URL
-            
-            if outputDir == url.deletingLastPathComponent() {
-                destURL = outputDir.appendingPathComponent(filename + "_compressed.pdf")
-            } else {
-                destURL = outputDir.appendingPathComponent(url.lastPathComponent)
-            }
-            
-            // Safety Net: If destination already exists, safely move it to System Trash
-            if FileManager.default.fileExists(atPath: destURL.path) {
-                try? FileManager.default.trashItem(at: destURL, resultingItemURL: nil)
-            }
-            
+    private func compressPDFAggressive(at url: URL, to destURL: URL) async -> Result<URL, AppError> {
+        let safeBackup = await MainActor.run { self.safeBackupToTrash }
+        return await Task.detached(priority: .userInitiated) { [safeBackup] () -> Result<URL, AppError> in
             guard let pdfDoc = PDFDocument(url: url) else {
                 return .failure(.invalidInput(url.lastPathComponent))
             }
@@ -165,7 +157,11 @@ extension CompressionManager {
             // Move final result to destination
             do {
                 if FileManager.default.fileExists(atPath: destURL.path) {
-                    try FileManager.default.removeItem(at: destURL)
+                    if safeBackup {
+                        try? FileManager.default.trashItem(at: destURL, resultingItemURL: nil)
+                    } else {
+                        try FileManager.default.removeItem(at: destURL)
+                    }
                 }
                 try FileManager.default.moveItem(at: finalURL, to: destURL)
             } catch {

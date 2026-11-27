@@ -84,7 +84,57 @@ struct SidebarView: View {
                     }
                     .frostCard(cornerRadius: FrostTheme.CornerRadius.medium, padding: 12)
                     
-                    // Section 3: Safety Net (TwinPixCleaner Parity)
+                    // Section 3: Output Location
+                    VStack(alignment: .leading, spacing: FrostTheme.Spacing.sm) {
+                        Label("Output Location", systemImage: "folder.badge.gearshape")
+                            .font(.sectionTitle)
+                            .foregroundStyle(FrostTheme.Colors.brand)
+                        
+                        Picker("", selection: $viewModel.compressor.outputMode) {
+                            ForEach(OutputLocationMode.allCases) { mode in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(mode.rawValue)
+                                        .font(.bodyMedium)
+                                    Text(mode.description)
+                                        .font(.tagCaption)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(2)
+                                }
+                                .tag(mode)
+                            }
+                        }
+                        .pickerStyle(.radioGroup)
+                        .labelsHidden()
+                        
+                        if viewModel.compressor.outputMode == .customFolder {
+                            VStack(alignment: .leading, spacing: 6) {
+                                if let customFolder = viewModel.compressor.customOutputFolderURL {
+                                    Text(customFolder.path)
+                                        .font(.system(size: 10, design: .monospaced))
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                } else {
+                                    Text("No folder selected (will save in original folder)")
+                                        .font(.tagCaption)
+                                        .foregroundStyle(.tertiary)
+                                }
+                                
+                                Button(action: viewModel.chooseCustomOutputFolder) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "folder.fill")
+                                        Text("Choose Folder...")
+                                    }
+                                    .font(.tagCaption)
+                                }
+                                .frostButton()
+                            }
+                            .padding(.top, 4)
+                        }
+                    }
+                    .frostCard(cornerRadius: FrostTheme.CornerRadius.medium, padding: 12)
+                    
+                    // Section 4: Safety Net (TwinPixCleaner Parity)
                     VStack(alignment: .leading, spacing: FrostTheme.Spacing.sm) {
                         Label("Safety & Privacy", systemImage: "shield.lefthalf.filled")
                             .font(.sectionTitle)

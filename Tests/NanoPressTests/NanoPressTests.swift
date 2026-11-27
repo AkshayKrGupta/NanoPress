@@ -59,4 +59,31 @@ final class NanoPressTests: XCTestCase {
         let invalid = AppError.invalidInput("test.pdf")
         XCTAssertTrue(invalid.localizedDescription.contains("test.pdf"))
     }
+    
+    @MainActor
+    func testOutputLocationModesAndDestinationURLs() {
+        let modes = OutputLocationMode.allCases
+        XCTAssertEqual(modes.count, 3)
+        
+        let manager = CompressionManager()
+        let sampleURL = URL(fileURLWithPath: "/Users/test/Documents/photo.jpg")
+        
+        // Mode 1: Same folder with suffix
+        manager.outputMode = .sameFolderWithSuffix
+        let dest1 = manager.determineDestinationURL(for: sampleURL)
+        XCTAssertEqual(dest1.lastPathComponent, "photo_compressed.jpg")
+        XCTAssertEqual(dest1.deletingLastPathComponent().path, "/Users/test/Documents")
+        
+        // Mode 2: Overwrite original
+        manager.outputMode = .overwriteOriginal
+        let dest2 = manager.determineDestinationURL(for: sampleURL)
+        XCTAssertEqual(dest2.path, sampleURL.path)
+        
+        // Mode 3: Custom folder
+        manager.outputMode = .customFolder
+        let customDir = URL(fileURLWithPath: "/Users/test/Export")
+        manager.customOutputFolderURL = customDir
+        let dest3 = manager.determineDestinationURL(for: sampleURL)
+        XCTAssertEqual(dest3.path, "/Users/test/Export/photo.jpg")
+    }
 }

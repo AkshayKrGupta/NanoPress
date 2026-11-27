@@ -40,4 +40,23 @@ enum PDFCompressionMode: String, CaseIterable, Identifiable {
     }
 }
 
+enum OutputLocationMode: String, CaseIterable, Identifiable {
+    case sameFolderWithSuffix = "Same Folder (_compressed)"
+    case overwriteOriginal = "Overwrite Original"
+    case customFolder = "Custom Folder..."
+    
+    var id: String { rawValue }
+    
+    var description: String {
+        switch self {
+        case .sameFolderWithSuffix:
+            return "Save beside original with '_compressed' suffix"
+        case .overwriteOriginal:
+            return "Replace original file with safe Trash backup"
+        case .customFolder:
+            return "Save outputs to a designated folder"
+        }
+    }
+}
+
 

@@ -230,7 +230,27 @@ class ContentViewModel: ObservableObject {
     func startCompression() {
         guard !compressor.isProcessing, !pendingFiles.isEmpty else { return }
         withAnimation {
-            compressor.compressFiles(pendingFiles, strategy: .sameAsOriginal)
+            compressor.compressFiles(pendingFiles)
+        }
+    }
+    
+    func chooseCustomOutputFolder() {
+        let openPanel = NSOpenPanel()
+        openPanel.title = "Select Output Destination Folder"
+        openPanel.allowsMultipleSelection = false
+        openPanel.canChooseDirectories = true
+        openPanel.canChooseFiles = false
+        openPanel.canCreateDirectories = true
+        
+        openPanel.begin { result in
+            if result == .OK, let url = openPanel.url {
+                DispatchQueue.main.async {
+                    withAnimation {
+                        self.compressor.customOutputFolderURL = url
+                        self.showSuccess(message: "Output folder set to: \(url.lastPathComponent)")
+                    }
+                }
+            }
         }
     }
     
