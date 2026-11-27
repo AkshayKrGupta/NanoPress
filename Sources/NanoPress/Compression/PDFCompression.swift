@@ -120,7 +120,7 @@ extension CompressionManager {
             // Decide if second pass is worth it (only if first pass achieved >10% reduction)
             let reductionPercent = Double(originalSize - firstPassSize) / Double(originalSize)
             var finalURL = tempURL1
-            var shouldTrySecondPass = reductionPercent > 0.1 && firstPassSize > 100_000 // Only for larger files that showed reduction
+            let shouldTrySecondPass = reductionPercent > 0.1 && firstPassSize > 100_000 // Only for larger files that showed reduction
             
             if shouldTrySecondPass {
                 // Second pass: Try to compress again

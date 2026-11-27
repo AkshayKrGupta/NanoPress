@@ -8,8 +8,6 @@
 
 import SwiftUI
 import AppKit
-import UniformTypeIdentifiers
-import QuickLookThumbnailing
 
 struct ContentView: View {
     @StateObject private var viewModel = ContentViewModel()
@@ -18,13 +16,25 @@ struct ContentView: View {
         NavigationSplitView {
             // Sidebar
             SidebarView(viewModel: viewModel)
-            .navigationTitle("NanoPress")
-            .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 280)
+                .navigationTitle("NanoPress")
+                .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 300)
         } detail: {
-            // Main Content
+            // Main Content Area
             MainContentView(viewModel: viewModel)
         }
-        .frame(minWidth: 700, minHeight: 450)
+        .frame(minWidth: 720, minHeight: 480)
         .preferredColorScheme(viewModel.selectedTheme == .system ? nil : (viewModel.selectedTheme == .dark ? .dark : .light))
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("BrowseFiles"))) { _ in
+            viewModel.selectFiles()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("StartCompression"))) { _ in
+            viewModel.startCompression()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("RemoveSelected"))) { _ in
+            viewModel.removeSelectedFiles()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenUserGuide"))) { _ in
+            viewModel.showUserGuide = true
+        }
     }
 }

@@ -38,6 +38,18 @@ struct NanoPressApp: App {
                 }
                 .keyboardShortcut(.delete, modifiers: .command)
             }
+            
+            CommandGroup(replacing: .help) {
+                Button("NanoPress User Guide") {
+                    NotificationCenter.default.post(name: NSNotification.Name("OpenUserGuide"), object: nil)
+                }
+                .keyboardShortcut("?", modifiers: .command)
+                
+                Divider()
+                
+                Link("NanoPress on GitHub", destination: URL(string: "https://github.com/AkshayKrGupta/NanoPress")!)
+                Link("Report an Issue...", destination: URL(string: "https://github.com/AkshayKrGupta/NanoPress/issues")!)
+            }
         }
     }
 }

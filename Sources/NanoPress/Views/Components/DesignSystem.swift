@@ -9,238 +9,263 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Design Tokens
+// MARK: - Frost Theme & Brand Language
 
-/// Centralized design system for NanoPress following modern macOS design principles
-enum NanoDesign {
+@MainActor
+public struct FrostTheme {
     
-    // MARK: - Gradients
+    // MARK: - Background Canvas Gradients
     
-    /// Blue-to-purple gradient for accent titles and icons
-    static var accentGradient: LinearGradient {
-        LinearGradient(
-            colors: [
-                Color(red: 0.3, green: 0.5, blue: 1.0),   // Vibrant blue
-                Color(red: 0.6, green: 0.3, blue: 0.9)    // Rich purple
-            ],
-            startPoint: .leading,
-            endPoint: .trailing
-        )
+    /// Background gradient for light mode
+    public static let backgroundGradient = LinearGradient(
+        colors: [
+            Color(red: 0.91, green: 0.92, blue: 0.96),   // #E8EAF6 (soft periwinkle)
+            Color(red: 0.96, green: 0.97, blue: 0.98)    // #F5F7FA (ice mist)
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+    
+    /// Background gradient for dark mode
+    public static let darkBackgroundGradient = LinearGradient(
+        colors: [
+            Color(red: 0.08, green: 0.09, blue: 0.14),   // #141724 (deep obsidian navy)
+            Color(red: 0.11, green: 0.12, blue: 0.18)    // #1C1F2E (midnight slate)
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+    
+    // MARK: - Accent Gradients
+    
+    private static let fallbackAccentGradient = LinearGradient(
+        colors: [
+            Color(red: 0.39, green: 0.40, blue: 0.95),   // #6366F1 (Indigo)
+            Color(red: 0.66, green: 0.33, blue: 0.97)    // #A855F7 (Purple)
+        ],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+    
+    /// Dynamic HSB stops calculated from the macOS System Accent Color
+    private static var accentStops: (Color, Color)? {
+        guard let rgb = NSColor.controlAccentColor.usingColorSpace(.deviceRGB) else { return nil }
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        rgb.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        let s1 = max(s, 0.35)
+        let b1 = max(b, 0.70)
+        let primary = Color(hue: Double(h), saturation: Double(s1), brightness: Double(b1))
+        let h2 = (h + (28.0 / 360.0)).truncatingRemainder(dividingBy: 1.0)
+        let s2 = max(s1 - 0.08, 0.30)
+        let b2 = min(b1 + 0.04, 1.0)
+        let alt = Color(hue: Double(h2), saturation: Double(s2), brightness: Double(b2))
+        return (primary, alt)
     }
     
-    /// Vertical gradient variant for larger elements
-    static var accentGradientVertical: LinearGradient {
-        LinearGradient(
+    /// Dynamic accent gradient adapting to system accent
+    public static var accentGradient: LinearGradient {
+        if let stops = accentStops {
+            return LinearGradient(
+                colors: [stops.0, stops.1],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        }
+        return fallbackAccentGradient
+    }
+    
+    /// Vertical accent gradient variant
+    public static var accentGradientVertical: LinearGradient {
+        if let stops = accentStops {
+            return LinearGradient(
+                colors: [stops.0, stops.1],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        return LinearGradient(
             colors: [
-                Color(red: 0.3, green: 0.5, blue: 1.0),
-                Color(red: 0.6, green: 0.3, blue: 0.9)
+                Color(red: 0.39, green: 0.40, blue: 0.95),
+                Color(red: 0.66, green: 0.33, blue: 0.97)
             ],
             startPoint: .top,
             endPoint: .bottom
         )
     }
     
-    // MARK: - System Colors (Light/Dark Adaptive)
-    
-    static var windowBackground: Color {
-        Color(NSColor.windowBackgroundColor)
-    }
-    
-    static var controlBackground: Color {
-        Color(NSColor.controlBackgroundColor)
-    }
-    
-    static var separatorColor: Color {
-        Color(NSColor.separatorColor)
-    }
-    
     // MARK: - Semantic Colors
     
-    static var success: Color { .green }
-    static var destructive: Color { .red }
-    
-    // MARK: - Spacing
-    
-    enum Spacing {
-        static let xs: CGFloat = 4
-        static let sm: CGFloat = 8
-        static let md: CGFloat = 12
-        static let lg: CGFloat = 16
-        static let xl: CGFloat = 24
+    @MainActor
+    public struct Colors {
+        public static var brand: Color {
+            FrostTheme.accentStops?.0 ?? Color(red: 0.39, green: 0.40, blue: 0.95)
+        }
+        
+        public static var brandAlt: Color {
+            FrostTheme.accentStops?.1 ?? Color(red: 0.66, green: 0.33, blue: 0.97)
+        }
+        
+        public static let success = Color(red: 0.20, green: 0.78, blue: 0.35)     // #34C759
+        public static let warning = Color(red: 1.00, green: 0.58, blue: 0.00)     // #FF9500
+        public static let destructive = Color(red: 1.00, green: 0.23, blue: 0.19) // #FF3B30
     }
     
-    // MARK: - Corner Radius
+    // MARK: - Spacing Tokens
     
-    enum CornerRadius {
-        static let small: CGFloat = 8
-        static let medium: CGFloat = 10
-        static let large: CGFloat = 12
+    public struct Spacing {
+        public static let xs: CGFloat = 4
+        public static let sm: CGFloat = 8
+        public static let md: CGFloat = 12
+        public static let lg: CGFloat = 16
+        public static let xl: CGFloat = 24
+        public static let xxl: CGFloat = 32
     }
     
-    // MARK: - Shadows
+    // MARK: - Corner Radius Tokens
     
-    enum Shadow {
-        /// Subtle card shadow: 0.08 opacity
-        static let cardOpacity: Double = 0.08
-        static let cardRadius: CGFloat = 4
-        static let cardY: CGFloat = 2
-    }
-    
-    // MARK: - Borders
-    
-    enum Border {
-        /// Subtle separator border width
-        static let separator: CGFloat = 0.5
+    public struct CornerRadius {
+        public static let small: CGFloat = 8
+        public static let medium: CGFloat = 12
+        public static let large: CGFloat = 16
+        public static let card: CGFloat = 20
     }
 }
 
-// MARK: - Typography Extensions
+// MARK: - Typography Hierarchy
 
 extension Font {
-    /// App title: 42pt bold rounded
-    static var appTitle: Font {
-        .system(size: 42, weight: .bold, design: .rounded)
+    /// Hero App Title (36pt bold rounded)
+    public static var heroTitle: Font {
+        .system(size: 34, weight: .bold, design: .rounded)
     }
     
-    /// Section headers: 22-28pt semibold rounded
-    static func sectionHeader(size: CGFloat = 24) -> Font {
-        .system(size: size, weight: .semibold, design: .rounded)
+    /// View Header (22pt semibold rounded)
+    public static var viewHeader: Font {
+        .system(size: 22, weight: .semibold, design: .rounded)
     }
     
-    /// Body medium: 14pt medium rounded for UI elements
-    static var bodyMedium: Font {
-        .system(size: 14, weight: .medium, design: .rounded)
+    /// Section Title (15pt semibold rounded)
+    public static var sectionTitle: Font {
+        .system(size: 15, weight: .semibold, design: .rounded)
     }
     
-    /// Secondary text: 11-13pt regular
-    static func secondaryText(size: CGFloat = 12) -> Font {
-        .system(size: size, weight: .regular, design: .rounded)
+    /// Body Medium (13pt medium rounded)
+    public static var bodyMedium: Font {
+        .system(size: 13, weight: .medium, design: .rounded)
+    }
+    
+    /// Secondary Copy / Subheadline (12pt regular rounded)
+    public static var secondarySubhead: Font {
+        .system(size: 12, weight: .regular, design: .rounded)
+    }
+    
+    /// Micro Caption / Tag (10-11pt medium)
+    public static var tagCaption: Font {
+        .system(size: 10, weight: .medium, design: .rounded)
     }
 }
 
-// MARK: - SF Symbol Configurations
+// MARK: - Frost Card Modifier
 
-extension Image {
-    /// Hero icon configuration: 60-80pt light weight with hierarchical rendering
-    func heroIconStyle(size: CGFloat = 70) -> some View {
-        self
-            .font(.system(size: size, weight: .light))
-            .symbolRenderingMode(.hierarchical)
-    }
-    
-    /// UI icon configuration: 14pt medium weight
-    func uiIconStyle() -> some View {
-        self
-            .font(.system(size: 14, weight: .medium))
-            .symbolRenderingMode(.hierarchical)
-    }
-}
-
-// MARK: - Animation Presets
-
-extension Animation {
-    /// Spring animation for selection states
-    static var selectionSpring: Animation {
-        .spring(response: 0.3, dampingFraction: 0.6)
-    }
-    
-    /// Quick spring for micro-interactions
-    static var quickSpring: Animation {
-        .spring(response: 0.2, dampingFraction: 0.7)
-    }
-}
-
-// MARK: - View Modifiers
-
-/// Card styling with subtle shadow and separator border
-struct CardStyle: ViewModifier {
+public struct FrostCardModifier: ViewModifier {
+    @Environment(\.colorScheme) var colorScheme
     var isSelected: Bool = false
+    var cornerRadius: CGFloat = FrostTheme.CornerRadius.card
+    var padding: CGFloat = FrostTheme.Spacing.lg
     
-    func body(content: Content) -> some View {
+    public func body(content: Content) -> some View {
         content
-            .background(
-                RoundedRectangle(cornerRadius: NanoDesign.CornerRadius.large)
-                    .fill(.regularMaterial)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: NanoDesign.CornerRadius.large)
-                            .strokeBorder(
-                                isSelected ? Color.accentColor : NanoDesign.separatorColor,
-                                lineWidth: isSelected ? 2 : NanoDesign.Border.separator
-                            )
-                    )
-                    .shadow(
-                        color: .black.opacity(NanoDesign.Shadow.cardOpacity),
-                        radius: NanoDesign.Shadow.cardRadius,
-                        x: 0,
-                        y: NanoDesign.Shadow.cardY
-                    )
-            )
-    }
-}
-
-/// Selection animation with scale and accent glow
-struct SelectionGlow: ViewModifier {
-    var isSelected: Bool
-    
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(isSelected ? 1.02 : 1.0)
+            .padding(padding)
+            .background(.ultraThinMaterial)
+            .cornerRadius(cornerRadius)
             .shadow(
-                color: isSelected ? Color.accentColor.opacity(0.3) : .clear,
-                radius: isSelected ? 8 : 0
+                color: colorScheme == .dark ? .black.opacity(0.35) : .black.opacity(0.06),
+                radius: 12,
+                x: 0,
+                y: 4
             )
-            .animation(.selectionSpring, value: isSelected)
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .strokeBorder(
+                        isSelected ?
+                            AnyShapeStyle(FrostTheme.accentGradient) :
+                            AnyShapeStyle(colorScheme == .dark ? Color.white.opacity(0.12) : Color.white.opacity(0.40)),
+                        lineWidth: isSelected ? 2 : 1
+                    )
+            )
     }
 }
 
-/// Gradient text modifier for titles
-struct GradientText: ViewModifier {
-    func body(content: Content) -> some View {
+// MARK: - Frost Button Modifier
+
+public struct FrostButtonModifier: ViewModifier {
+    @Environment(\.colorScheme) var colorScheme
+    var isProminent: Bool = false
+    
+    public func body(content: Content) -> some View {
         content
-            .foregroundStyle(NanoDesign.accentGradient)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(
+                Group {
+                    if isProminent {
+                        FrostTheme.accentGradient
+                    } else {
+                        LinearGradient(
+                            colors: [
+                                colorScheme == .dark ? Color.white.opacity(0.10) : Color.white.opacity(0.60),
+                                colorScheme == .dark ? Color.white.opacity(0.05) : Color.white.opacity(0.30)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+                }
+            )
+            .foregroundStyle(isProminent ? Color.white : Color.primary)
+            .cornerRadius(FrostTheme.CornerRadius.small)
+            .overlay(
+                RoundedRectangle(cornerRadius: FrostTheme.CornerRadius.small)
+                    .strokeBorder(
+                        isProminent ?
+                            Color.white.opacity(0.25) :
+                            (colorScheme == .dark ? Color.white.opacity(0.15) : Color.black.opacity(0.08)),
+                        lineWidth: 1
+                    )
+            )
+            .shadow(
+                color: isProminent ? FrostTheme.Colors.brand.opacity(0.35) : .clear,
+                radius: 6,
+                y: 2
+            )
     }
 }
+
+// MARK: - View Extensions
 
 extension View {
-    /// Apply card styling with optional selection state
-    func cardStyle(isSelected: Bool = false) -> some View {
-        modifier(CardStyle(isSelected: isSelected))
+    /// Apply Frost Card liquid glass styling
+    public func frostCard(isSelected: Bool = false, cornerRadius: CGFloat = FrostTheme.CornerRadius.card, padding: CGFloat = FrostTheme.Spacing.lg) -> some View {
+        modifier(FrostCardModifier(isSelected: isSelected, cornerRadius: cornerRadius, padding: padding))
     }
     
-    /// Apply selection glow animation
-    func selectionGlow(isSelected: Bool) -> some View {
-        modifier(SelectionGlow(isSelected: isSelected))
+    /// Apply Frost interactive button styling
+    public func frostButton(isProminent: Bool = false) -> some View {
+        modifier(FrostButtonModifier(isProminent: isProminent))
     }
     
-    /// Apply gradient text styling
-    func gradientText() -> some View {
-        modifier(GradientText())
+    /// Gradient Text
+    public func gradientForeground() -> some View {
+        self.overlay(
+            FrostTheme.accentGradient
+                .mask(self)
+        )
     }
-}
-
-// MARK: - Gradient Button Style
-
-struct GradientButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: NanoDesign.CornerRadius.small)
-                    .fill(NanoDesign.accentGradient)
-            )
-            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-            .animation(.quickSpring, value: configuration.isPressed)
-            .shadow(
-                color: Color(red: 0.4, green: 0.4, blue: 0.9).opacity(0.3),
-                radius: configuration.isPressed ? 2 : 4,
-                x: 0,
-                y: configuration.isPressed ? 1 : 2
-            )
+    
+    /// Ambient glow modifier
+    @MainActor
+    public func glow(color: Color? = nil, radius: CGFloat = 16, opacity: Double = 0.3) -> some View {
+        let resolved = color ?? FrostTheme.Colors.brand
+        return self.shadow(color: resolved.opacity(opacity), radius: radius, x: 0, y: 0)
     }
-}
-
-extension ButtonStyle where Self == GradientButtonStyle {
-    static var gradient: GradientButtonStyle { GradientButtonStyle() }
 }

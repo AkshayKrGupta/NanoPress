@@ -13,47 +13,50 @@ struct CompletedFileRowView: View {
     let result: CompressionResult
     
     var body: some View {
-        HStack(spacing: NanoDesign.Spacing.lg) {
-            ThumbnailView(url: result.originalURL) 
+        HStack(spacing: FrostTheme.Spacing.md) {
+            ThumbnailView(url: result.originalURL)
             
-            VStack(alignment: .leading, spacing: NanoDesign.Spacing.xs) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(result.originalURL.lastPathComponent)
                     .font(.bodyMedium)
+                    .fontWeight(.semibold)
                     .lineLimit(1)
                 
                 if let error = result.error {
-                    // Error State
-                    HStack(spacing: NanoDesign.Spacing.xs) {
+                    HStack(spacing: 4) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .uiIconStyle()
-                            .foregroundStyle(NanoDesign.destructive)
+                            .foregroundStyle(FrostTheme.Colors.destructive)
                         Text(error)
-                            .font(.secondaryText(size: 11))
-                            .foregroundStyle(NanoDesign.destructive)
+                            .font(.tagCaption)
+                            .foregroundStyle(FrostTheme.Colors.destructive)
                             .lineLimit(1)
                     }
                 } else {
-                    // Success State
-                    HStack(spacing: NanoDesign.Spacing.sm) {
+                    HStack(spacing: 6) {
                         Text(formatBytes(result.originalSize))
-                            .font(.secondaryText(size: 11))
+                            .font(.tagCaption)
                             .strikethrough(true)
                             .foregroundStyle(.secondary)
                         
                         Image(systemName: "arrow.right")
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(.secondary)
                             
                         Text(formatBytes(result.newSize))
-                            .font(.secondaryText(size: 12))
-                            .fontWeight(.semibold)
+                            .font(.secondarySubhead)
+                            .fontWeight(.bold)
                             .foregroundStyle(.primary)
                     
                         if result.originalSize > 0 {
                             let saving = Double(result.originalSize - result.newSize) / Double(result.originalSize) * 100
-                            Text("(-\(Int(saving))%)")
-                                .font(.secondaryText(size: 11))
-                                .foregroundStyle(saving > 0 ? NanoDesign.success : .orange)
+                            Text("(-\(Int(max(0, saving)))%)")
+                                .font(.tagCaption)
+                                .fontWeight(.bold)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(saving > 0 ? FrostTheme.Colors.success.opacity(0.15) : Color.orange.opacity(0.15))
+                                .foregroundStyle(saving > 0 ? FrostTheme.Colors.success : Color.orange)
+                                .cornerRadius(4)
                         }
                     }
                 }
@@ -61,8 +64,8 @@ struct CompletedFileRowView: View {
             
             Spacer()
             
-            // Action buttons with UI icon styling
-            HStack(spacing: NanoDesign.Spacing.sm) {
+            // Action Buttons
+            HStack(spacing: 6) {
                 Button(action: {
                     QuickLookComparisonManager.shared.showComparison(
                         original: result.originalURL,
@@ -70,67 +73,47 @@ struct CompletedFileRowView: View {
                     )
                 }) {
                     Image(systemName: "rectangle.split.2x1")
-                        .uiIconStyle()
-                        .foregroundStyle(.purple)
+                        .font(.system(size: 13))
                 }
-                .buttonStyle(.plain)
+                .frostButton()
                 .help("Compare Before/After")
                 
                 Button(action: {
                     NSWorkspace.shared.open(result.destinationURL)
                 }) {
                     Image(systemName: "eye.fill")
-                        .uiIconStyle()
-                        .foregroundStyle(.blue)
+                        .font(.system(size: 13))
                 }
-                .buttonStyle(.plain)
+                .frostButton()
                 .help("Preview")
                 
                 Button(action: {
                     NSWorkspace.shared.activateFileViewerSelecting([result.destinationURL])
                 }) {
-                    Image(systemName: "magnifyingglass")
-                        .uiIconStyle()
-                        .foregroundStyle(.secondary)
+                    Image(systemName: "folder.fill")
+                        .font(.system(size: 13))
                 }
-                .buttonStyle(.plain)
+                .frostButton()
                 .help("Show in Finder")
             }
             
-            // Status icon with hierarchical rendering
             if result.error != nil {
                 Image(systemName: "xmark.circle.fill")
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(NanoDesign.destructive)
-                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(FrostTheme.Colors.destructive)
+                    .font(.system(size: 18))
             } else {
                 Image(systemName: "checkmark.circle.fill")
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(NanoDesign.success)
-                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(FrostTheme.Colors.success)
+                    .font(.system(size: 18))
             }
         }
-        .padding(NanoDesign.Spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: NanoDesign.CornerRadius.large)
-                .fill(.regularMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: NanoDesign.CornerRadius.large)
-                        .strokeBorder(NanoDesign.separatorColor, lineWidth: NanoDesign.Border.separator)
-                )
-                .shadow(
-                    color: .black.opacity(NanoDesign.Shadow.cardOpacity),
-                    radius: NanoDesign.Shadow.cardRadius,
-                    x: 0,
-                    y: NanoDesign.Shadow.cardY
-                )
-        )
+        .frostCard(cornerRadius: FrostTheme.CornerRadius.medium, padding: 10)
         .onDrag {
             return NSItemProvider(contentsOf: result.destinationURL) ?? NSItemProvider()
         }
     }
     
-    func formatBytes(_ bytes: Int64) -> String {
+    private func formatBytes(_ bytes: Int64) -> String {
         let bcf = ByteCountFormatter()
         bcf.allowedUnits = [.useAll]
         bcf.countStyle = .file

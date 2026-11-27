@@ -7,32 +7,32 @@
 //
 
 import SwiftUI
+import AppKit
 
 struct SidebarFooterView: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: NanoDesign.Spacing.xs) {
-            // Subtle separator
-            Rectangle()
-                .fill(NanoDesign.separatorColor)
-                .frame(height: NanoDesign.Border.separator)
+        VStack(alignment: .leading, spacing: 4) {
+            Divider()
             
-            Link("Built with ❤️ by Akshay K Gupta", destination: URL(string: "https://www.linkedin.com/in/akshay-kr-gupta/")!)
-                .font(.secondaryText(size: 10))
-                .foregroundStyle(.tertiary)
-                .onHover { isHovering in
-                    if isHovering {
-                        NSCursor.pointingHand.push()
-                    } else {
-                        NSCursor.pop()
+            HStack {
+                Link("Made with ❤️ by Akshay Kumar Gupta", destination: URL(string: "https://github.com/AkshayKrGupta")!)
+                    .font(.tagCaption)
+                    .foregroundStyle(.secondary)
+                    .onHover { isHovering in
+                        if isHovering {
+                            NSCursor.pointingHand.push()
+                        } else {
+                            NSCursor.pop()
+                        }
                     }
-                }
-
-            Text("Build: 0.5-19.12.2025")
-                .font(.secondaryText(size: 10))
-                .foregroundStyle(.tertiary)
+                Spacer()
+                Text("v1.0.0")
+                    .font(.tagCaption)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, FrostTheme.Spacing.md)
+            .padding(.vertical, FrostTheme.Spacing.sm)
         }
-        .padding(NanoDesign.Spacing.md)
         .background(.ultraThinMaterial)
     }
 }
-

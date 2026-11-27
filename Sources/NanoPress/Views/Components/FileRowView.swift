@@ -15,19 +15,19 @@ struct FileRowView: View {
     let isSelected: Bool
     let onRemove: () -> Void
     let onSelect: () -> Void
-    @State private var thumbnail: NSImage? = nil
     
     var body: some View {
-        HStack(spacing: NanoDesign.Spacing.lg) {
+        HStack(spacing: FrostTheme.Spacing.md) {
             ThumbnailView(url: url)
             
-            VStack(alignment: .leading, spacing: NanoDesign.Spacing.xs) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(url.lastPathComponent)
                     .font(.bodyMedium)
+                    .fontWeight(.semibold)
                     .lineLimit(1)
                 
                 Text(formatSize(url))
-                    .font(.secondaryText(size: 11))
+                    .font(.tagCaption)
                     .foregroundStyle(.secondary)
             }
             
@@ -39,36 +39,14 @@ struct FileRowView: View {
             } else {
                 Button(action: onRemove) {
                     Image(systemName: "xmark.circle.fill")
-                        .uiIconStyle()
-                        .foregroundStyle(.secondary.opacity(0.6))
+                        .font(.system(size: 16))
+                        .foregroundStyle(Color.secondary.opacity(0.6))
                 }
                 .buttonStyle(.plain)
+                .help("Remove from queue")
             }
         }
-        .padding(NanoDesign.Spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: NanoDesign.CornerRadius.large)
-                .fill(.regularMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: NanoDesign.CornerRadius.large)
-                        .strokeBorder(
-                            isSelected ? Color.accentColor : NanoDesign.separatorColor,
-                            lineWidth: isSelected ? 2 : NanoDesign.Border.separator
-                        )
-                )
-                .shadow(
-                    color: .black.opacity(NanoDesign.Shadow.cardOpacity),
-                    radius: NanoDesign.Shadow.cardRadius,
-                    x: 0,
-                    y: NanoDesign.Shadow.cardY
-                )
-        )
-        .scaleEffect(isSelected ? 1.02 : 1.0)
-        .shadow(
-            color: isSelected ? Color.accentColor.opacity(0.2) : .clear,
-            radius: isSelected ? 6 : 0
-        )
-        .animation(.selectionSpring, value: isSelected)
+        .frostCard(isSelected: isSelected, cornerRadius: FrostTheme.CornerRadius.medium, padding: 10)
         .contentShape(Rectangle())
         .onTapGesture {
             onSelect()
@@ -78,7 +56,7 @@ struct FileRowView: View {
         }
     }
     
-    func formatSize(_ url: URL) -> String {
+    private func formatSize(_ url: URL) -> String {
         guard let size = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64 else { return "?" }
         let bcf = ByteCountFormatter()
         bcf.allowedUnits = [.useAll]

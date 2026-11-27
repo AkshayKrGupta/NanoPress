@@ -14,200 +14,94 @@ struct MainContentView: View {
     @Environment(\.colorScheme) var colorScheme
     
     var body: some View {
-
         ZStack(alignment: .top) {
-
-            // Background
-            ZStack {
-                // Base Glass Blur
-                VisualEffectView(material: .underWindowBackground, blendingMode: .behindWindow)
-                
-                // Adaptive Gradient Tint
+            // Adaptive Frost Canvas Background
+            Group {
                 if colorScheme == .dark {
-                    // Dark Mode: Deep Purple/Blue
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.2, green: 0.0, blue: 0.4).opacity(0.15), // Deep Purple
-                            Color(red: 0.0, green: 0.2, blue: 0.5).opacity(0.10), // Deep Blue
-                            Color.black.opacity(0.2) // Slight darkening for contrast
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
+                    FrostTheme.darkBackgroundGradient
                 } else {
-                    // Light Mode: Airy/Clean
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.5), // Whitewash top-left
-                            Color(red: 0.9, green: 0.95, blue: 1.0).opacity(0.3), // Pale Blue
-                            Color(red: 0.95, green: 0.9, blue: 1.0).opacity(0.2)  // Pale Lavender
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
+                    FrostTheme.backgroundGradient
                 }
             }
             .ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // Custom Header with gradient title
-                HStack(spacing: NanoDesign.Spacing.lg) {
-                     if let imagePath = Bundle.module.path(forResource: "AppIcon", ofType: "png"),
-                        let nsImage = NSImage(contentsOfFile: imagePath) {
-                            Image(nsImage: nsImage)
-                                .resizable()
-                                .frame(width: 48, height: 48)
-                     }
-                     Text("NanoPress")
-                         .font(.appTitle)
-                         .foregroundStyle(NanoDesign.accentGradient)
-                     Spacer()
+                // Frosted Top Header & Toolbar
+                HStack(spacing: FrostTheme.Spacing.md) {
+                    AppIconLoader(size: 34)
+                    
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("NanoPress")
+                            .font(.viewHeader)
+                            .gradientForeground()
+                        
+                        Text("Privacy-First Compression")
+                            .font(.tagCaption)
+                            .foregroundStyle(.secondary)
+                    }
+                    
+                    Spacer()
+                    
+                    // Quick Action Buttons
+                    HStack(spacing: 8) {
+                        Button(action: { viewModel.showUserGuide = true }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "questionmark.circle.fill")
+                                Text("Guide")
+                            }
+                            .font(.tagCaption)
+                        }
+                        .frostButton()
+                        
+                        if !viewModel.pendingFiles.isEmpty && !viewModel.compressor.isProcessing {
+                            Button(action: viewModel.selectFiles) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "plus")
+                                    Text("Add Files")
+                                }
+                                .font(.tagCaption)
+                            }
+                            .frostButton()
+                            
+                            Button(action: {
+                                withAnimation {
+                                    viewModel.pendingFiles.removeAll()
+                                    viewModel.selectedFiles.removeAll()
+                                }
+                            }) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "trash")
+                                    Text("Clear")
+                                }
+                                .font(.tagCaption)
+                            }
+                            .frostButton()
+                        }
+                    }
                 }
-                .padding(.horizontal, NanoDesign.Spacing.xl)
-                .padding(.top, NanoDesign.Spacing.sm)
-                .padding(.bottom, NanoDesign.Spacing.lg)
+                .padding(.horizontal, FrostTheme.Spacing.xl)
+                .padding(.vertical, FrostTheme.Spacing.md)
                 .background(.ultraThinMaterial)
                 
+                Divider()
+                
+                // Content Switcher
                 if !viewModel.compressor.completedResults.isEmpty && !viewModel.compressor.isProcessing {
                     // Completed View
-                    VStack {
-                        HStack {
-                            Text("Compression Complete")
-                                .font(.sectionHeader(size: 24))
-                            Spacer()
-                        }
-                        .padding()
-                        
-                        ScrollView {
-                            LazyVStack(spacing: NanoDesign.Spacing.md) {
-                                ForEach(viewModel.compressor.completedResults, id: \.self) { result in
-                                    CompletedFileRowView(result: result)
-                                        .transition(.opacity)
-                                }
-                            }
-                            .padding()
-                        }
-                        
-                        // Bottom Action Bar with ultraThinMaterial
-                        Divider()
-                            .background(NanoDesign.separatorColor)
-                        HStack {
-                            Button(action: {
-                                viewModel.compressor.completedResults.removeAll()
-                                viewModel.pendingFiles.removeAll()
-                            }) {
-                                HStack(spacing: NanoDesign.Spacing.sm) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .symbolRenderingMode(.hierarchical)
-                                    Text("Done / Start New Batch")
-                                        .font(.bodyMedium)
-                                }
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
-                            .padding()
-                        }
-                        .background(.ultraThinMaterial)
-                    }
-                    .transition(.opacity)
+                    completedResultsView
+                        .transition(.opacity)
                 } else if viewModel.pendingFiles.isEmpty {
-                    // Empty State
+                    // Empty Dashboard View
                     EmptyStateView(isDraggingOver: viewModel.isDraggingOver, onBrowse: viewModel.selectFiles)
                         .frame(maxHeight: .infinity)
                         .transition(.opacity)
                 } else {
-                    // File List
-                    VStack(spacing: 0) {
-                        ScrollView {
-                            LazyVStack(spacing: NanoDesign.Spacing.md) {
-                                ForEach(viewModel.pendingFiles, id: \.self) { url in
-                                    FileRowView(
-                                        url: url,
-                                        isProcessing: viewModel.compressor.currentProcessingURL == url,
-                                        isSelected: viewModel.selectedFiles.contains(url),
-                                        onRemove: {
-                                            withAnimation {
-                                                if let index = viewModel.pendingFiles.firstIndex(of: url) {
-                                                    viewModel.pendingFiles.remove(at: index)
-                                                    viewModel.selectedFiles.remove(url)
-                                                }
-                                            }
-                                        },
-                                        onSelect: {
-                                            let modifiers = NSEvent.modifierFlags
-                                            viewModel.toggleFileSelection(url, modifiers: modifiers)
-                                        }
-                                    )
-                                    .transition(.scale.combined(with: .opacity))
-                                }
-                                
-                                Button(action: viewModel.selectFiles) {
-                                    HStack(spacing: NanoDesign.Spacing.sm) {
-                                        Image(systemName: "plus.circle.fill")
-                                            .uiIconStyle()
-                                        Text("Add More Files")
-                                    }
-                                    .font(.bodyMedium)
-                                    .foregroundStyle(.secondary)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, NanoDesign.Spacing.md)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: NanoDesign.CornerRadius.small)
-                                            .strokeBorder(style: StrokeStyle(lineWidth: NanoDesign.Border.separator, dash: [6]))
-                                            .foregroundStyle(NanoDesign.separatorColor)
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                                .padding(.top, NanoDesign.Spacing.sm)
-                            }
-                            .padding()
-                        }
-                        
-                        // Main Compress Button with borderedProminent
-                        if !viewModel.compressor.isProcessing {
-                            Divider()
-                                .background(NanoDesign.separatorColor)
-                            HStack {
-                                Button(action: viewModel.startCompression) {
-                                    HStack(spacing: NanoDesign.Spacing.sm) {
-                                        Image(systemName: "arrow.right.circle.fill")
-                                            .symbolRenderingMode(.hierarchical)
-                                        Text("Compress Files")
-                                            .font(.bodyMedium)
-                                    }
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.large)
-                                .padding()
-                            }
-                            .background(.ultraThinMaterial)
-                        } else {
-                            // Cancel button when processing - red destructive style
-                            Divider()
-                                .background(NanoDesign.separatorColor)
-                            HStack {
-                                Button(action: {
-                                    viewModel.compressor.cancelCompression()
-                                }) {
-                                    HStack(spacing: NanoDesign.Spacing.sm) {
-                                        Image(systemName: "xmark.circle.fill")
-                                            .symbolRenderingMode(.hierarchical)
-                                        Text("Cancel")
-                                            .font(.bodyMedium)
-                                    }
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(NanoDesign.destructive)
-                                .controlSize(.large)
-                                .padding()
-                            }
-                            .background(.ultraThinMaterial)
-                        }
-                    }
-                    .transition(.opacity)
+                    // Queued Files View
+                    queuedFilesView
+                        .transition(.opacity)
                 }
                 
-                // Permanent Status Bar
+                // Bottom Status Bar
                 StatusBarView(
                     progress: viewModel.compressor.progress,
                     statusMessage: viewModel.compressor.statusMessage,
@@ -216,36 +110,33 @@ struct MainContentView: View {
                 )
             }
             
-            // Notification Banner
+            // Toast Notification Banner
             if viewModel.showNotification {
                 VStack {
                     HStack(spacing: 12) {
                         Image(systemName: viewModel.isErrorNotification ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(viewModel.isErrorNotification ? NanoDesign.destructive : NanoDesign.success)
-                            .font(.system(size: 20, weight: .medium))
+                            .foregroundStyle(viewModel.isErrorNotification ? FrostTheme.Colors.destructive : FrostTheme.Colors.success)
+                            .font(.system(size: 18, weight: .bold))
+                        
                         Text(viewModel.notificationMessage)
                             .font(.bodyMedium)
                             
-                        if !viewModel.isErrorNotification {
+                        Spacer()
+                        
+                        if !viewModel.isErrorNotification && !viewModel.compressor.completedResults.isEmpty {
                             Button("Show in Finder") {
                                 let urls = viewModel.compressor.completedResults.map { $0.destinationURL }
                                 if !urls.isEmpty {
                                     NSWorkspace.shared.activateFileViewerSelecting(urls)
                                 }
                             }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.small)
+                            .font(.tagCaption)
+                            .frostButton(isProminent: true)
                         }
-                        
-                        Spacer()
                     }
-                    .padding()
-                    .background(.ultraThinMaterial)
-                    .cornerRadius(NanoDesign.CornerRadius.large)
-                    .shadow(color: .black.opacity(0.15), radius: 12, x: 0, y: 4)
-                    .frame(maxWidth: 400)
-                    .padding(.top, NanoDesign.Spacing.xl)
+                    .frostCard(cornerRadius: FrostTheme.CornerRadius.medium, padding: 12)
+                    .frame(maxWidth: 460)
+                    .padding(.top, FrostTheme.Spacing.lg)
                     
                     Spacer()
                 }
@@ -253,12 +144,14 @@ struct MainContentView: View {
                 .zIndex(100)
             }
         }
+        .sheet(isPresented: $viewModel.showUserGuide) {
+            UserGuideView()
+        }
         .onDrop(of: [.fileURL], isTargeted: $viewModel.isDraggingOver) { providers in
             viewModel.handleDrop(providers: providers)
             return true
         }
         .onAppear {
-            // Set up keyboard monitoring
             NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
                 viewModel.handleKeyCommand(event.characters ?? "", modifiers: event.modifierFlags)
                 return event
@@ -266,21 +159,159 @@ struct MainContentView: View {
         }
         .onChange(of: viewModel.compressor.isProcessing) { _, newValue in
             if !newValue && !viewModel.compressor.completedResults.isEmpty {
-                // Show Notification
                 let savings = viewModel.compressor.completedResults.reduce(0) { $0 + ($1.originalSize - $1.newSize) }
-                let mbSaved = String(format: "%.1f MB", Double(savings) / 1024.0 / 1024.0)
-                viewModel.notificationMessage = "Batch Complete! Saved \(mbSaved)"
-                withAnimation(.spring()) {
-                    viewModel.showNotification = true
+                let mbSaved = String(format: "%.1f MB", Double(max(0, savings)) / 1024.0 / 1024.0)
+                viewModel.showSuccess(message: "Batch Complete! Reclaimed \(mbSaved) disk space.")
+            }
+        }
+    }
+    
+    // MARK: - Completed Results Subview
+    
+    private var completedResultsView: some View {
+        VStack(spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Compression Complete")
+                        .font(.sectionTitle)
+                    let totalSaved = viewModel.compressor.completedResults.reduce(0) { $0 + ($1.originalSize - $1.newSize) }
+                    let mbSaved = String(format: "%.1f MB", Double(max(0, totalSaved)) / 1024.0 / 1024.0)
+                    Text("Processed \(viewModel.compressor.completedResults.count) files • Saved \(mbSaved)")
+                        .font(.secondarySubhead)
+                        .foregroundStyle(.secondary)
                 }
-                
-                // Dismiss after delay
-                DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-                    withAnimation {
-                        viewModel.showNotification = false
+                Spacer()
+            }
+            .padding(.horizontal, FrostTheme.Spacing.xl)
+            .padding(.vertical, FrostTheme.Spacing.md)
+            
+            ScrollView {
+                LazyVStack(spacing: FrostTheme.Spacing.sm) {
+                    ForEach(viewModel.compressor.completedResults, id: \.self) { result in
+                        CompletedFileRowView(result: result)
+                            .transition(.opacity)
                     }
                 }
+                .padding(.horizontal, FrostTheme.Spacing.xl)
+                .padding(.bottom, FrostTheme.Spacing.lg)
             }
+            
+            Divider()
+            
+            HStack {
+                Button(action: {
+                    let urls = viewModel.compressor.completedResults.map { $0.destinationURL }
+                    if !urls.isEmpty {
+                        NSWorkspace.shared.activateFileViewerSelecting(urls)
+                    }
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "folder.fill")
+                        Text("Show in Finder")
+                    }
+                    .font(.bodyMedium)
+                }
+                .frostButton()
+                
+                Spacer()
+                
+                Button(action: {
+                    viewModel.clearCompleted()
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark.circle.fill")
+                        Text("Done / New Batch")
+                    }
+                    .font(.bodyMedium)
+                }
+                .frostButton(isProminent: true)
+            }
+            .padding(.horizontal, FrostTheme.Spacing.xl)
+            .padding(.vertical, FrostTheme.Spacing.md)
+            .background(.ultraThinMaterial)
+        }
+    }
+    
+    // MARK: - Queued Files Subview
+    
+    private var queuedFilesView: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                LazyVStack(spacing: FrostTheme.Spacing.sm) {
+                    ForEach(viewModel.pendingFiles, id: \.self) { url in
+                        FileRowView(
+                            url: url,
+                            isProcessing: viewModel.compressor.currentProcessingURL == url,
+                            isSelected: viewModel.selectedFiles.contains(url),
+                            onRemove: {
+                                withAnimation {
+                                    viewModel.removeFile(url)
+                                }
+                            },
+                            onSelect: {
+                                let modifiers = NSEvent.modifierFlags
+                                viewModel.toggleFileSelection(url, modifiers: modifiers)
+                            }
+                        )
+                        .transition(.scale.combined(with: .opacity))
+                    }
+                    
+                    Button(action: viewModel.selectFiles) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "plus.circle.fill")
+                            Text("Add More Files")
+                        }
+                        .font(.bodyMedium)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, FrostTheme.Spacing.md)
+                        .background(
+                            RoundedRectangle(cornerRadius: FrostTheme.CornerRadius.small)
+                                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [6]))
+                                .foregroundStyle(Color.secondary.opacity(0.35))
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, FrostTheme.Spacing.sm)
+                }
+                .padding(.horizontal, FrostTheme.Spacing.xl)
+                .padding(.vertical, FrostTheme.Spacing.md)
+            }
+            
+            Divider()
+            
+            HStack {
+                Text("\(viewModel.pendingFiles.count) file(s) queued")
+                    .font(.secondarySubhead)
+                    .foregroundStyle(.secondary)
+                
+                Spacer()
+                
+                if !viewModel.compressor.isProcessing {
+                    Button(action: viewModel.startCompression) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "bolt.fill")
+                            Text("Start Compression (⌘R)")
+                        }
+                        .font(.bodyMedium)
+                    }
+                    .frostButton(isProminent: true)
+                } else {
+                    Button(action: {
+                        viewModel.compressor.cancelCompression()
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "xmark.circle.fill")
+                            Text("Cancel")
+                        }
+                        .font(.bodyMedium)
+                    }
+                    .frostButton(isProminent: false)
+                }
+            }
+            .padding(.horizontal, FrostTheme.Spacing.xl)
+            .padding(.vertical, FrostTheme.Spacing.md)
+            .background(.ultraThinMaterial)
         }
     }
 }

@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import AppKit
 
 struct StatusBarView: View {
     let progress: Double
@@ -15,28 +16,28 @@ struct StatusBarView: View {
     let totalCount: Int
     
     var body: some View {
-        HStack(spacing: NanoDesign.Spacing.lg) {
-            // Processing Indicator or Icon
+        HStack(spacing: FrostTheme.Spacing.md) {
+            // Processing Indicator or Checkmark Icon
             if progress < 1.0 && progress > 0.0 {
                 ProgressView(value: progress)
                     .progressViewStyle(.linear)
+                    .tint(FrostTheme.Colors.brand)
                     .frame(width: 80)
             } else {
                 Image(systemName: "checkmark.circle.fill")
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundColor(progress >= 1.0 ? NanoDesign.success : .secondary)
-                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(progress >= 1.0 ? FrostTheme.Colors.success : .secondary)
+                    .font(.system(size: 15))
             }
             
             // Status Text
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(statusMessage)
-                    .font(.secondaryText(size: 12))
+                    .font(.secondarySubhead)
                     .fontWeight(.medium)
                 
                 if totalCount > 0 {
-                    Text("\(completedCount) of \(totalCount) items completed")
-                        .font(.secondaryText(size: 10))
+                    Text("\(completedCount) of \(totalCount) items processed")
+                        .font(.tagCaption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -44,8 +45,8 @@ struct StatusBarView: View {
             
             Spacer()
             
-            Link("© 2025 NanoPress v0.5-beta", destination: URL(string: "https://github.com/AkshayKrGupta/NanoPress")!)
-                .font(.secondaryText(size: 10))
+            Link("NanoPress v1.0.0", destination: URL(string: "https://github.com/AkshayKrGupta/NanoPress")!)
+                .font(.tagCaption)
                 .foregroundStyle(.secondary)
                 .onHover { isHovering in
                     if isHovering {
@@ -55,21 +56,8 @@ struct StatusBarView: View {
                     }
                 }
         }
-        .padding(.horizontal, NanoDesign.Spacing.lg)
-        .padding(.vertical, NanoDesign.Spacing.md)
+        .padding(.horizontal, FrostTheme.Spacing.lg)
+        .padding(.vertical, FrostTheme.Spacing.sm)
         .background(.ultraThinMaterial)
-        .overlay(
-            Rectangle()
-                .frame(height: NanoDesign.Border.separator)
-                .foregroundColor(NanoDesign.separatorColor),
-            alignment: .top
-        )
-    }
-}
-
-#Preview {
-    ZStack {
-        Color.gray
-        StatusBarView(progress: 0.4, statusMessage: "Compressing Image.png", completedCount: 2, totalCount: 5)
     }
 }

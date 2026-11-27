@@ -23,23 +23,29 @@ class ContentViewModel: ObservableObject {
             }
             .store(in: &cancellables)
     }
+    
     @Published var pendingFiles: [URL] = []
     @Published var selectedFiles: Set<URL> = []
     @Published var lastSelectedFile: URL? = nil
     @Published var selectedSidebarItem: SidebarItem? = .general
     @Published var selectedTheme: AppTheme = .system
-
     
     // UI State for Drag
     @Published var isDraggingOver = false
     
-    // Notification State
+    // In-App User Guide Sheet
+    @Published var showUserGuide = false
+    
+    // Notification & Toast State
     @Published var showNotification = false
-
     @Published var notificationMessage = ""
     @Published var isErrorNotification = false
     
-    // Logic Helpers
+    // Undo Support
+    private var lastRemovedFiles: [URL] = []
+    
+    // MARK: - Logic Helpers
+    
     func selectFiles() {
         let openPanel = NSOpenPanel()
         openPanel.title = "Select Files to Compress"
@@ -51,11 +57,11 @@ class ContentViewModel: ObservableObject {
         openPanel.begin { result in
             if result == .OK {
                 DispatchQueue.main.async {
-                     withAnimation(.spring()) {
-                         for url in openPanel.urls {
-                             self.addFile(url)
-                         }
-                     }
+                    withAnimation(.spring()) {
+                        for url in openPanel.urls {
+                            self.addFile(url)
+                        }
+                    }
                 }
             }
         }
@@ -66,13 +72,13 @@ class ContentViewModel: ObservableObject {
         let allowedExtensions = ["jpg", "jpeg", "png", "heic", "tif", "tiff", "pdf"]
         let ext = url.pathExtension.lowercased()
         guard allowedExtensions.contains(ext) else {
-            showError(message: "Unsupported file type: \(ext)")
+            showError(message: "Unsupported file type: .\(ext)")
             return
         }
         
         // 2. Deduplication
         guard !pendingFiles.contains(url) else {
-            showError(message: "File already added: \(url.lastPathComponent)")
+            showError(message: "Already added: \(url.lastPathComponent)")
             return
         }
         
@@ -95,6 +101,19 @@ class ContentViewModel: ObservableObject {
         }
     }
     
+    func showSuccess(message: String) {
+        notificationMessage = message
+        isErrorNotification = false
+        withAnimation {
+            showNotification = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+            withAnimation {
+                self.showNotification = false
+            }
+        }
+    }
+    
     func handleDrop(providers: [NSItemProvider]) {
         for provider in providers {
             if provider.canLoadObject(ofClass: URL.self) {
@@ -112,9 +131,9 @@ class ContentViewModel: ObservableObject {
     }
     
     func startCompression() {
-        guard !compressor.isProcessing else { return }
+        guard !compressor.isProcessing, !pendingFiles.isEmpty else { return }
         withAnimation {
-             compressor.compressFiles(pendingFiles, strategy: .sameAsOriginal)
+            compressor.compressFiles(pendingFiles, strategy: .sameAsOriginal)
         }
     }
     
@@ -137,6 +156,10 @@ class ContentViewModel: ObservableObject {
                 if !compressor.isProcessing && !pendingFiles.isEmpty {
                     startCompression()
                 }
+            case "?", "/":
+                showUserGuide = true
+            case "z":
+                undoRemoval()
             default:
                 break
             }
@@ -174,11 +197,35 @@ class ContentViewModel: ObservableObject {
         }
     }
     
+    func removeFile(_ url: URL) {
+        if let index = pendingFiles.firstIndex(of: url) {
+            lastRemovedFiles = [url]
+            pendingFiles.remove(at: index)
+            selectedFiles.remove(url)
+            showSuccess(message: "Removed \(url.lastPathComponent)")
+        }
+    }
+    
     func removeSelectedFiles() {
         guard !selectedFiles.isEmpty else { return }
         withAnimation {
+            lastRemovedFiles = Array(selectedFiles)
             pendingFiles.removeAll { selectedFiles.contains($0) }
             selectedFiles.removeAll()
+            showSuccess(message: "Removed \(lastRemovedFiles.count) file(s)")
+        }
+    }
+    
+    func undoRemoval() {
+        guard !lastRemovedFiles.isEmpty else { return }
+        withAnimation {
+            for url in lastRemovedFiles {
+                if !pendingFiles.contains(url) {
+                    pendingFiles.append(url)
+                }
+            }
+            lastRemovedFiles.removeAll()
+            showSuccess(message: "Restored files to queue")
         }
     }
     

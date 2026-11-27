@@ -27,7 +27,7 @@ struct ThumbnailView: View {
             }
         }
         .frame(width: 40, height: 40)
-        .cornerRadius(NanoDesign.CornerRadius.small)
+        .cornerRadius(FrostTheme.CornerRadius.small)
         .onAppear {
              loadThumbnail()
         }
