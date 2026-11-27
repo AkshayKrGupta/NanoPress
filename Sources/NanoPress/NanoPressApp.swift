@@ -78,4 +78,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             window.styleMask.insert(.fullSizeContentView)
         }
     }
+    
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            NotificationCenter.default.post(name: NSNotification.Name("OpenFilesFromExternal"), object: url)
+        }
+    }
 }

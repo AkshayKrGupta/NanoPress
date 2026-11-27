@@ -45,5 +45,13 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenUserGuide"))) { _ in
             viewModel.showUserGuide = true
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenFilesFromExternal"))) { notification in
+            if let url = notification.object as? URL {
+                viewModel.addURL(url)
+            }
+        }
+        .onOpenURL { url in
+            viewModel.addURL(url)
+        }
     }
 }
