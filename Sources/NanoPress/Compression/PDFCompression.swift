@@ -36,6 +36,11 @@ extension CompressionManager {
                 destURL = outputDir.appendingPathComponent(url.lastPathComponent)
             }
             
+            // Safety Net: If destination already exists, safely move it to System Trash
+            if FileManager.default.fileExists(atPath: destURL.path) {
+                try? FileManager.default.trashItem(at: destURL, resultingItemURL: nil)
+            }
+            
             guard let pdfDoc = PDFDocument(url: url) else {
                 return .failure(.invalidInput(url.lastPathComponent))
             }
@@ -82,6 +87,11 @@ extension CompressionManager {
                 destURL = outputDir.appendingPathComponent(filename + "_compressed.pdf")
             } else {
                 destURL = outputDir.appendingPathComponent(url.lastPathComponent)
+            }
+            
+            // Safety Net: If destination already exists, safely move it to System Trash
+            if FileManager.default.fileExists(atPath: destURL.path) {
+                try? FileManager.default.trashItem(at: destURL, resultingItemURL: nil)
             }
             
             guard let pdfDoc = PDFDocument(url: url) else {

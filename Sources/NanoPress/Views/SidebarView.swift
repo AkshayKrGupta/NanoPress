@@ -84,7 +84,69 @@ struct SidebarView: View {
                     }
                     .frostCard(cornerRadius: FrostTheme.CornerRadius.medium, padding: 12)
                     
-                    // Section 3: Appearance
+                    // Section 3: Safety Net (TwinPixCleaner Parity)
+                    VStack(alignment: .leading, spacing: FrostTheme.Spacing.sm) {
+                        Label("Safety & Privacy", systemImage: "shield.lefthalf.filled")
+                            .font(.sectionTitle)
+                            .foregroundStyle(FrostTheme.Colors.brand)
+                        
+                        Toggle(isOn: $viewModel.safeBackupToTrash) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Safe Backup to Trash")
+                                    .font(.bodyMedium)
+                                    .fontWeight(.medium)
+                                Text("Moves overwritten files safely to System Trash with Undo support")
+                                    .font(.tagCaption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .toggleStyle(.switch)
+                        .tint(FrostTheme.Colors.brand)
+                    }
+                    .frostCard(cornerRadius: FrostTheme.CornerRadius.medium, padding: 12)
+                    
+                    // Section 4: Reclaimed Storage Dashboard
+                    if viewModel.totalSpaceSaved > 0 {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label("Storage Reclaimed", systemImage: "sparkles")
+                                .font(.sectionTitle)
+                                .foregroundStyle(FrostTheme.Colors.success)
+                            
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(formatBytes(viewModel.totalSpaceSaved))
+                                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                                    .foregroundStyle(FrostTheme.Colors.success)
+                                
+                                Spacer()
+                                
+                                Text("-\(viewModel.overallSavingPercentage)%")
+                                    .font(.tagCaption)
+                                    .fontWeight(.bold)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(FrostTheme.Colors.success.opacity(0.15))
+                                    .foregroundStyle(FrostTheme.Colors.success)
+                                    .cornerRadius(4)
+                            }
+                            
+                            if !viewModel.skippedItems.isEmpty {
+                                Button(action: { viewModel.showSkippedFilesSheet = true }) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "exclamationmark.triangle.fill")
+                                            .font(.system(size: 10))
+                                        Text("Inspect \(viewModel.skippedItems.count) Skipped Files")
+                                            .font(.tagCaption)
+                                    }
+                                    .foregroundStyle(FrostTheme.Colors.warning)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .frostCard(cornerRadius: FrostTheme.CornerRadius.medium, padding: 12)
+                        .transition(.scale.combined(with: .opacity))
+                    }
+                    
+                    // Section 5: Appearance
                     VStack(alignment: .leading, spacing: FrostTheme.Spacing.sm) {
                         Label("Appearance", systemImage: "paintpalette.fill")
                             .font(.sectionTitle)
@@ -124,5 +186,12 @@ struct SidebarView: View {
             // Footer Section
             SidebarFooterView()
         }
+    }
+    
+    private func formatBytes(_ bytes: Int64) -> String {
+        let bcf = ByteCountFormatter()
+        bcf.allowedUnits = [.useAll]
+        bcf.countStyle = .file
+        return bcf.string(fromByteCount: bytes)
     }
 }

@@ -29,6 +29,11 @@ extension CompressionManager {
                 destURL = outputDir.appendingPathComponent(url.lastPathComponent)
             }
             
+            // Safety Net: If destination already exists, safely move it to System Trash
+            if FileManager.default.fileExists(atPath: destURL.path) {
+                try? FileManager.default.trashItem(at: destURL, resultingItemURL: nil)
+            }
+            
             // Get original file size
             let originalSize = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
             

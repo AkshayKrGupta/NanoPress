@@ -44,6 +44,19 @@ struct MainContentView: View {
                     
                     // Quick Action Buttons
                     HStack(spacing: 8) {
+                        if !viewModel.skippedItems.isEmpty {
+                            Button(action: { viewModel.showSkippedFilesSheet = true }) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .foregroundStyle(FrostTheme.Colors.warning)
+                                    Text("Skipped (\(viewModel.skippedItems.count))")
+                                }
+                                .font(.tagCaption)
+                            }
+                            .frostButton()
+                            .help("Inspect skipped files & warnings")
+                        }
+                        
                         Button(action: { viewModel.showUserGuide = true }) {
                             HStack(spacing: 4) {
                                 Image(systemName: "questionmark.circle.fill")
@@ -106,7 +119,12 @@ struct MainContentView: View {
                     progress: viewModel.compressor.progress,
                     statusMessage: viewModel.compressor.statusMessage,
                     completedCount: viewModel.compressor.completedCount,
-                    totalCount: viewModel.pendingFiles.count
+                    totalCount: viewModel.pendingFiles.count,
+                    totalSpaceSaved: viewModel.totalSpaceSaved,
+                    skippedCount: viewModel.skippedItems.count,
+                    onInspectSkipped: {
+                        viewModel.showSkippedFilesSheet = true
+                    }
                 )
             }
             
@@ -146,6 +164,9 @@ struct MainContentView: View {
         }
         .sheet(isPresented: $viewModel.showUserGuide) {
             UserGuideView()
+        }
+        .sheet(isPresented: $viewModel.showSkippedFilesSheet) {
+            SkippedFilesInspectorView(viewModel: viewModel)
         }
         .onDrop(of: [.fileURL], isTargeted: $viewModel.isDraggingOver) { providers in
             viewModel.handleDrop(providers: providers)

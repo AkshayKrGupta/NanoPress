@@ -19,7 +19,15 @@ class ContentViewModel: ObservableObject {
     init() {
         compressor.objectWillChange
             .sink { [weak self] _ in
-                self?.objectWillChange.send()
+                guard let self = self else { return }
+                for result in self.compressor.completedResults {
+                    if let err = result.error {
+                        self.logSkipped(filename: result.originalURL.lastPathComponent, path: result.originalURL.path, reason: err)
+                    } else if result.newSize >= result.originalSize && result.originalSize > 0 {
+                        self.logSkipped(filename: result.originalURL.lastPathComponent, path: result.originalURL.path, reason: "Already optimized (compressed size >= original)")
+                    }
+                }
+                self.objectWillChange.send()
             }
             .store(in: &cancellables)
     }
@@ -33,8 +41,50 @@ class ContentViewModel: ObservableObject {
     // UI State for Drag
     @Published var isDraggingOver = false
     
-    // In-App User Guide Sheet
+    // In-App User Guide Sheet & Skipped Files Inspector
     @Published var showUserGuide = false
+    @Published var showSkippedFilesSheet = false
+    
+    // Safety Net: Safe backup to Trash before overwrite
+    @Published var safeBackupToTrash = true
+    
+    // Skipped & Diagnostic Items
+    public struct SkippedItem: Identifiable, Hashable {
+        public let id = UUID()
+        public let filename: String
+        public let path: String
+        public let reason: String
+        public let timestamp: Date = Date()
+        
+        public init(filename: String, path: String, reason: String) {
+            self.filename = filename
+            self.path = path
+            self.reason = reason
+        }
+    }
+    @Published var skippedItems: [SkippedItem] = []
+    
+    // Metrics & Reclaimed Storage Statistics
+    var totalSpaceSaved: Int64 {
+        compressor.completedResults.reduce(0) { total, item in
+            guard item.error == nil else { return total }
+            let saved = item.originalSize - item.newSize
+            return total + max(0, saved)
+        }
+    }
+    
+    var totalOriginalSize: Int64 {
+        compressor.completedResults.reduce(0) { total, item in
+            guard item.error == nil else { return total }
+            return total + item.originalSize
+        }
+    }
+    
+    var overallSavingPercentage: Int {
+        guard totalOriginalSize > 0 else { return 0 }
+        let saving = Double(totalSpaceSaved) / Double(totalOriginalSize) * 100
+        return Int(max(0, saving))
+    }
     
     // Notification & Toast State
     @Published var showNotification = false
@@ -72,18 +122,28 @@ class ContentViewModel: ObservableObject {
         let allowedExtensions = ["jpg", "jpeg", "png", "heic", "tif", "tiff", "pdf"]
         let ext = url.pathExtension.lowercased()
         guard allowedExtensions.contains(ext) else {
-            showError(message: "Unsupported file type: .\(ext)")
+            let reason = "Unsupported file extension: .\(ext)"
+            logSkipped(filename: url.lastPathComponent, path: url.path, reason: reason)
+            showError(message: reason)
             return
         }
         
         // 2. Deduplication
         guard !pendingFiles.contains(url) else {
+            let reason = "Already in active queue"
+            logSkipped(filename: url.lastPathComponent, path: url.path, reason: reason)
             showError(message: "Already added: \(url.lastPathComponent)")
             return
         }
         
         // 3. Add
         pendingFiles.append(url)
+    }
+    
+    func logSkipped(filename: String, path: String, reason: String) {
+        if !skippedItems.contains(where: { $0.path == path && $0.reason == reason }) {
+            skippedItems.append(SkippedItem(filename: filename, path: path, reason: reason))
+        }
     }
 
     func showError(message: String) {
