@@ -183,6 +183,12 @@ struct MainContentView: View {
                 let savings = viewModel.compressor.completedResults.reduce(0) { $0 + ($1.originalSize - $1.newSize) }
                 let mbSaved = String(format: "%.1f MB", Double(max(0, savings)) / 1024.0 / 1024.0)
                 viewModel.showSuccess(message: "Batch Complete! Reclaimed \(mbSaved) disk space.")
+                
+                // Audio and Dock feedback (TwinPixCleaner Parity)
+                NSSound(named: "Glass")?.play()
+                if !NSApplication.shared.isActive {
+                    NSApp.requestUserAttention(.informationalRequest)
+                }
             }
         }
     }
