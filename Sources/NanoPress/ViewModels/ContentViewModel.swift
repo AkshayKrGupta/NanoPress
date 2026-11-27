@@ -98,22 +98,59 @@ class ContentViewModel: ObservableObject {
     
     func selectFiles() {
         let openPanel = NSOpenPanel()
-        openPanel.title = "Select Files to Compress"
+        openPanel.title = "Select Files or Folders to Compress"
         openPanel.allowsMultipleSelection = true
-        openPanel.canChooseDirectories = false
+        openPanel.canChooseDirectories = true
         openPanel.canChooseFiles = true
-        openPanel.allowedContentTypes = [.image, .pdf]
+        openPanel.allowedContentTypes = [.image, .pdf, .folder]
         
         openPanel.begin { result in
             if result == .OK {
                 DispatchQueue.main.async {
                     withAnimation(.spring()) {
                         for url in openPanel.urls {
-                            self.addFile(url)
+                            self.addURL(url)
                         }
                     }
                 }
             }
+        }
+    }
+    
+    func addURL(_ url: URL) {
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+            scanDirectory(url)
+        } else {
+            addFile(url)
+        }
+    }
+    
+    func scanDirectory(_ dirURL: URL) {
+        let keys: [URLResourceKey] = [.isRegularFileKey, .isDirectoryKey]
+        guard let enumerator = FileManager.default.enumerator(
+            at: dirURL,
+            includingPropertiesForKeys: keys,
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else { return }
+        
+        var foundCount = 0
+        let allowedExtensions = ["jpg", "jpeg", "png", "heic", "tif", "tiff", "pdf"]
+        for case let fileURL as URL in enumerator {
+            let ext = fileURL.pathExtension.lowercased()
+            if allowedExtensions.contains(ext) {
+                if !pendingFiles.contains(fileURL) {
+                    pendingFiles.append(fileURL)
+                    foundCount += 1
+                }
+            }
+        }
+        if foundCount > 0 {
+            showSuccess(message: "Added \(foundCount) files from \(dirURL.lastPathComponent)")
+        } else {
+            let reason = "No compatible images or PDFs found in folder: \(dirURL.lastPathComponent)"
+            logSkipped(filename: dirURL.lastPathComponent, path: dirURL.path, reason: reason)
+            showError(message: reason)
         }
     }
     
@@ -181,7 +218,7 @@ class ContentViewModel: ObservableObject {
                     if let url = url {
                         DispatchQueue.main.async {
                             withAnimation(.spring()) {
-                                self.addFile(url)
+                                self.addURL(url)
                             }
                         }
                     }
