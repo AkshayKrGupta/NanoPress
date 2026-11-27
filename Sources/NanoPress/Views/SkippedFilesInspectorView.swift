@@ -9,13 +9,13 @@
 import SwiftUI
 import AppKit
 
-public struct SkippedFilesInspectorView: View {
+struct SkippedFilesInspectorView: View {
     @ObservedObject var viewModel: ContentViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var searchText: String = ""
     @State private var copiedConfirmation: Bool = false
     
-    public init(viewModel: ContentViewModel) {
+    init(viewModel: ContentViewModel) {
         self.viewModel = viewModel
     }
     
@@ -29,7 +29,7 @@ public struct SkippedFilesInspectorView: View {
         }
     }
     
-    public var body: some View {
+    var body: some View {
         VStack(spacing: 0) {
             // Header
             HStack {
