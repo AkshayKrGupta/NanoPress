@@ -111,6 +111,11 @@ struct CompletedFileRowView: View {
         .onDrag {
             return NSItemProvider(contentsOf: result.destinationURL) ?? NSItemProvider()
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(result.error != nil ?
+            "\(result.originalURL.lastPathComponent), processing failed: \(result.error ?? "unknown error")" :
+            "\(result.originalURL.lastPathComponent), original size \(formatBytes(result.originalSize)), optimized size \(formatBytes(result.newSize))"
+        )
     }
     
     private func formatBytes(_ bytes: Int64) -> String {

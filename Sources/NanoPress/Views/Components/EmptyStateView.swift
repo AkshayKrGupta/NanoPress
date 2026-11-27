@@ -12,6 +12,7 @@ import AppKit
 struct EmptyStateView: View {
     var isDraggingOver: Bool
     var onBrowse: () -> Void
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     
     var body: some View {
         ScrollView {
@@ -25,7 +26,7 @@ struct EmptyStateView: View {
                             .fill(FrostTheme.accentGradient)
                             .frame(width: 88, height: 88)
                             .blur(radius: 20)
-                            .opacity(0.4)
+                            .opacity(reduceMotion ? 0.2 : 0.4)
                         
                         AppIconLoader(size: 80)
                     }
@@ -54,15 +55,15 @@ struct EmptyStateView: View {
                                 .fill(isDraggingOver ? FrostTheme.Colors.brand.opacity(0.12) : Color.clear)
                         )
                         .frame(maxWidth: 580, minHeight: 180)
-                        .scaleEffect(isDraggingOver ? 1.02 : 1.0)
-                        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isDraggingOver)
+                        .scaleEffect(isDraggingOver && !reduceMotion ? 1.02 : 1.0)
+                        .animation(reduceMotion ? .none : .spring(response: 0.3, dampingFraction: 0.6), value: isDraggingOver)
                     
                     VStack(spacing: FrostTheme.Spacing.md) {
                         Image(systemName: isDraggingOver ? "arrow.down.circle.fill" : "square.and.arrow.down.fill")
                             .font(.system(size: 40))
                             .foregroundStyle(isDraggingOver ? FrostTheme.Colors.brand : .secondary)
-                            .scaleEffect(isDraggingOver ? 1.15 : 1.0)
-                            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isDraggingOver)
+                            .scaleEffect(isDraggingOver && !reduceMotion ? 1.15 : 1.0)
+                            .animation(reduceMotion ? .none : .spring(response: 0.3, dampingFraction: 0.6), value: isDraggingOver)
                         
                         VStack(spacing: 4) {
                             Text(isDraggingOver ? "Release to Compress" : "Drag and Drop Files Here")
@@ -82,9 +83,13 @@ struct EmptyStateView: View {
                         }
                         .frostButton(isProminent: true)
                         .keyboardShortcut("o", modifiers: .command)
+                        .accessibilityLabel("Browse files to compress")
+                        .accessibilityHint("Opens a file picker dialog")
                     }
                     .padding(FrostTheme.Spacing.lg)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("File drop zone. Drag and drop images or PDFs here, or click Browse Files.")
                 
                 // 4 Feature Cards (2x2 Grid)
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: FrostTheme.Spacing.md) {

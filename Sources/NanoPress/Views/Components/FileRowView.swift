@@ -69,6 +69,9 @@ struct FileRowView: View {
         .onDrag {
             return NSItemProvider(contentsOf: url) ?? NSItemProvider()
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(url.lastPathComponent), size \(formatSize(url))")
+        .accessibilityHint("Double click or press Spacebar to preview. Press Delete to remove.")
     }
     
     private func formatSize(_ url: URL) -> String {
